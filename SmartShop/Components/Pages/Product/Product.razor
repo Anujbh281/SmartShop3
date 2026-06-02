@@ -10,30 +10,60 @@
 <div class="card p-4 shadow-sm mb-4">
 
     <div class="mb-3">
-        <label>Product Name</label>
+        <label>Product Name *</label>
         <input class="form-control"
                @bind="product.Name"
                placeholder="Enter product name" />
     </div>
 
     <div class="mb-3">
-        <label>Price</label>
+        <label>Description</label>
+        <input class="form-control"
+               @bind="product.Description"
+               placeholder="Enter description" />
+    </div>
+
+    <div class="mb-3">
+        <label>Price *</label>
         <input type="number"
+               step="0.01"
                class="form-control"
                @bind="product.Price"
                placeholder="Enter product price" />
     </div>
 
-    <button class="btn btn-primary"
-            @onclick="SaveProduct">
+    <div class="mb-3">
+        <label>Stock</label>
+        <input type="number"
+               class="form-control"
+               @bind="product.Stock"
+               placeholder="Enter stock quantity" />
+    </div>
+
+    <div class="mb-3">
+        <label>Category ID</label>
+        <input type="number"
+               class="form-control"
+               @bind="product.CategoryId"
+               placeholder="Enter category ID" />
+    </div>
+
+    <button class="btn btn-primary" @onclick="SaveProduct">
         Save Product
     </button>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(message.Contains("Error") ? "alert-danger" : "alert-success") mt-3">
+            @message
+        </div>
+    }
 
 </div>
 
 <div class="card p-4 shadow-sm">
 
-    <h4>Product List</h4>
+    <h4>Product List (@products.Count products)</h4>
 
     @if (products.Count == 0)
     {
@@ -47,7 +77,9 @@
                 <tr>
                     <th>SN</th>
                     <th>Product Name</th>
+                    <th>Description</th>
                     <th>Price</th>
+                    <th>Stock</th>
                 </tr>
             </thead>
 
@@ -57,7 +89,9 @@
                     <tr>
                         <td>@(item.index + 1)</td>
                         <td>@item.value.Name</td>
-                        <td>Rs. @item.value.Price</td>
+                        <td>@item.value.Description</td>
+                        <td>Rs. @item.value.Price.ToString("0.00")</td>
+                        <td>@item.value.Stock</td>
                     </tr>
                 }
             </tbody>
@@ -69,21 +103,59 @@
 
 @code {
 
-    Models.Product product = new();
-
-    List<Models.Product> products = new();
+    private SmartShop.Models.Product product = new SmartShop.Models.Product();
+    private List<SmartShop.Models.Product> products = new();
+    private string message = "";
 
     protected override async Task OnInitializedAsync()
     {
-        products = await productService.GetProductsAsync();
+        try
+        {
+            products = await productService.GetProductsAsync();
+            message = $"Loaded {products.Count} products.";
+        }
+        catch (Exception ex)
+        {
+            message = $"Error loading: {ex.Message}";
+        }
     }
 
     async Task SaveProduct()
     {
-        await productService.AddProductAsync(product);
+        try
+        {
+            message = "";
 
-        products = await productService.GetProductsAsync();
+            if (string.IsNullOrWhiteSpace(product.Name))
+            {
+                message = "Error: Product name is required!";
+                return;
+            }
 
-        product = new();
+            if (product.Price <= 0)
+            {
+                message = "Error: Price must be greater than 0!";
+                return;
+            }
+
+            message = "Saving product...";
+            StateHasChanged();
+
+            await productService.AddProductAsync(product);
+
+            message = $"Success! Product '{product.Name}' saved.";
+
+            product = new SmartShop.Models.Product();
+
+            products = await productService.GetProductsAsync();
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+            if (ex.InnerException != null)
+            {
+                message += $" Inner: {ex.InnerException.Message}";
+            }
+        }
     }
 }
