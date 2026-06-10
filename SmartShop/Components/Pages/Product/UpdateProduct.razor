@@ -1,0 +1,155 @@
+﻿@page "/updateproduct"
+@using SmartShop.Models
+@using SmartShop.Services
+@inject ProductService productService
+
+<h3>Update Products</h3>
+
+@if (!string.IsNullOrEmpty(msg))
+{
+    <div class="alert @(msg.Contains("Error") || msg.Contains("error") ? "alert-danger" : "alert-success")">@msg</div>
+}
+
+@if (editProduct == null)
+{
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>SN</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Category</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (prodList.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="text-center">No products found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in prodList.Select((v, i) => new { v, i }))
+                {
+                    <tr>
+                        <td>@(item.i + 1)</td>
+                        <td>@item.v.Name</td>
+                        <td>@item.v.Description</td>
+                        <td>Rs. @item.v.Price</td>
+                        <td>@item.v.Stock</td>
+                        <td>@item.v.CategoryId</td>
+                        <td>
+                            <button type="button" class="btn btn-primary btn-sm" @onclick="() => Edit(item.v)">
+                                Update
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <div class="card p-4 shadow">
+        <h5>Edit Product</h5>
+        <hr />
+        <div class="mb-3">
+            <label>Name</label>
+            <input class="form-control" @bind="editProduct.Name" placeholder="Enter name" />
+        </div>
+        <div class="mb-3">
+            <label>Description</label>
+            <input class="form-control" @bind="editProduct.Description" placeholder="Enter description" />
+        </div>
+        <div class="mb-3">
+            <label>Price</label>
+            <input type="number" step="0.01" class="form-control" @bind="editProduct.Price" placeholder="Enter price" />
+        </div>
+        <div class="mb-3">
+            <label>Stock</label>
+            <input type="number" class="form-control" @bind="editProduct.Stock" placeholder="Enter stock" />
+        </div>
+        <div class="mb-3">
+            <label>Category ID</label>
+            <input type="number" class="form-control" @bind="editProduct.CategoryId" placeholder="Enter category" />
+        </div>
+        <div>
+            <button type="button" class="btn btn-success" @onclick="Save">Update Product</button>
+            <button type="button" class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+        </div>
+    </div>
+}
+
+@code {
+    List<SmartShop.Models.Product> prodList = new();
+    SmartShop.Models.Product? editProduct = null;
+    string msg = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    async Task Load()
+    {
+        try
+        {
+            prodList = await productService.GetProductsAsync();
+        }
+        catch (Exception ex)
+        {
+            msg = $"Error loading products: {ex.Message}";
+        }
+    }
+
+    void Edit(SmartShop.Models.Product p)
+    {
+        editProduct = new SmartShop.Models.Product
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Description = p.Description,
+            Price = p.Price,
+            Stock = p.Stock,
+            CategoryId = p.CategoryId
+        };
+        msg = "";
+    }
+
+    void Cancel()
+    {
+        editProduct = null;
+        msg = "";
+    }
+
+    async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(editProduct.Name))
+        {
+            msg = "Error: Name is required!";
+            return;
+        }
+        if (editProduct.Price <= 0)
+        {
+            msg = "Error: Price must be greater than 0!";
+            return;
+        }
+
+        try
+        {
+            await productService.UpdateProductAsync(editProduct);
+            editProduct = null;
+            await Load();
+            msg = "Product updated successfully!";
+        }
+        catch (Exception ex)
+        {
+            msg = $"Error: {ex.Message}";
+        }
+    }
+}

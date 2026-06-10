@@ -1,161 +1,234 @@
 ﻿@page "/products"
-
 @using SmartShop.Models
 @using SmartShop.Services
-
 @inject ProductService productService
 
-<h3 class="mb-4">Product Management</h3>
+<h3>Product Management</h3>
 
-<div class="card p-4 shadow-sm mb-4">
+@if (!string.IsNullOrEmpty(msg))
+{
+    <div class="alert @(msg.Contains("Error") || msg.Contains("error") ? "alert-danger" : "alert-success")">@msg</div>
+}
 
-    <div class="mb-3">
-        <label>Product Name *</label>
-        <input class="form-control"
-               @bind="product.Name"
-               placeholder="Enter product name" />
-    </div>
-
-    <div class="mb-3">
-        <label>Description</label>
-        <input class="form-control"
-               @bind="product.Description"
-               placeholder="Enter description" />
-    </div>
-
-    <div class="mb-3">
-        <label>Price *</label>
-        <input type="number"
-               step="0.01"
-               class="form-control"
-               @bind="product.Price"
-               placeholder="Enter product price" />
-    </div>
-
-    <div class="mb-3">
-        <label>Stock</label>
-        <input type="number"
-               class="form-control"
-               @bind="product.Stock"
-               placeholder="Enter stock quantity" />
-    </div>
-
-    <div class="mb-3">
-        <label>Category ID</label>
-        <input type="number"
-               class="form-control"
-               @bind="product.CategoryId"
-               placeholder="Enter category ID" />
-    </div>
-
-    <button class="btn btn-primary" @onclick="SaveProduct">
-        Save Product
-    </button>
-
-    @if (!string.IsNullOrEmpty(message))
-    {
-        <div class="alert @(message.Contains("Error") ? "alert-danger" : "alert-success") mt-3">
-            @message
+@if (editProduct == null)
+{
+    <!-- Add Product Form -->
+    <div class="card p-4 mb-4 shadow">
+        <h5>Add New Product</h5>
+        <hr />
+        <div class="mb-3">
+            <label>Name</label>
+            <input class="form-control" @bind="newProduct.Name" placeholder="Enter name" />
         </div>
-    }
+        <div class="mb-3">
+            <label>Description</label>
+            <input class="form-control" @bind="newProduct.Description" placeholder="Enter description" />
+        </div>
+        <div class="mb-3">
+            <label>Price</label>
+            <input type="number" step="0.01" class="form-control" @bind="newProduct.Price" placeholder="Enter price" />
+        </div>
+        <div class="mb-3">
+            <label>Stock</label>
+            <input type="number" class="form-control" @bind="newProduct.Stock" placeholder="Enter stock" />
+        </div>
+        <div class="mb-3">
+            <label>Category ID</label>
+            <input type="number" class="form-control" @bind="newProduct.CategoryId" placeholder="Enter category" />
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" @onclick="SaveProduct">Add Product</button>
+        </div>
+    </div>
 
-</div>
-
-<div class="card p-4 shadow-sm">
-
-    <h4>Product List (@products.Count products)</h4>
-
-    @if (products.Count == 0)
-    {
-        <p>No products available.</p>
-    }
-    else
-    {
-        <table class="table table-bordered table-hover">
-
+    <!-- Product List -->
+    <div class="card p-4 shadow">
+        <h5>Product List</h5>
+        <hr />
+        <table class="table table-bordered table-striped">
             <thead class="table-dark">
                 <tr>
                     <th>SN</th>
-                    <th>Product Name</th>
+                    <th>Name</th>
                     <th>Description</th>
                     <th>Price</th>
                     <th>Stock</th>
+                    <th>Category</th>
+                    <th>Action</th>
                 </tr>
             </thead>
-
             <tbody>
-                @foreach (var item in products.Select((value, index) => new { value, index }))
+                @if (products.Count == 0)
                 {
                     <tr>
-                        <td>@(item.index + 1)</td>
-                        <td>@item.value.Name</td>
-                        <td>@item.value.Description</td>
-                        <td>Rs. @item.value.Price.ToString("0.00")</td>
-                        <td>@item.value.Stock</td>
+                        <td colspan="7" class="text-center">No products found.</td>
                     </tr>
                 }
+                else
+                {
+                    @foreach (var item in products.Select((v, i) => new { v, i }))
+                    {
+                        <tr>
+                            <td>@(item.i + 1)</td>
+                            <td>@item.v.Name</td>
+                            <td>@item.v.Description</td>
+                            <td>Rs. @item.v.Price</td>
+                            <td>@item.v.Stock</td>
+                            <td>@item.v.CategoryId</td>
+                            <td>
+                                <button type="button" class="btn btn-warning btn-sm" @onclick="() => Edit(item.v)">
+                                    Update
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm ms-1" @onclick="() => Delete(item.v.Id)">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
             </tbody>
-
         </table>
-    }
-
-</div>
+    </div>
+}
+else
+{
+    <!-- Update Product Form -->
+    <div class="card p-4 shadow">
+        <h5>Update Product</h5>
+        <hr />
+        <div class="mb-3">
+            <label>Name</label>
+            <input class="form-control" @bind="editProduct.Name" placeholder="Enter name" />
+        </div>
+        <div class="mb-3">
+            <label>Description</label>
+            <input class="form-control" @bind="editProduct.Description" placeholder="Enter description" />
+        </div>
+        <div class="mb-3">
+            <label>Price</label>
+            <input type="number" step="0.01" class="form-control" @bind="editProduct.Price" placeholder="Enter price" />
+        </div>
+        <div class="mb-3">
+            <label>Stock</label>
+            <input type="number" class="form-control" @bind="editProduct.Stock" placeholder="Enter stock" />
+        </div>
+        <div class="mb-3">
+            <label>Category ID</label>
+            <input type="number" class="form-control" @bind="editProduct.CategoryId" placeholder="Enter category" />
+        </div>
+        <div>
+            <button type="button" class="btn btn-success" @onclick="UpdateProduct">Update Product</button>
+            <button type="button" class="btn btn-secondary ms-2" @onclick="CancelEdit">Cancel</button>
+        </div>
+    </div>
+}
 
 @code {
-
-    private SmartShop.Models.Product product = new SmartShop.Models.Product();
-    private List<SmartShop.Models.Product> products = new();
-    private string message = "";
+    SmartShop.Models.Product newProduct = new();
+    List<SmartShop.Models.Product> products = new();
+    SmartShop.Models.Product? editProduct = null;
+    string msg = "";
 
     protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    async Task Load()
     {
         try
         {
             products = await productService.GetProductsAsync();
-            message = $"Loaded {products.Count} products.";
         }
         catch (Exception ex)
         {
-            message = $"Error loading: {ex.Message}";
+            msg = $"Error: {ex.Message}";
         }
     }
 
     async Task SaveProduct()
     {
+        if (string.IsNullOrWhiteSpace(newProduct.Name))
+        {
+            msg = "Error: Name is required!";
+            return;
+        }
+        if (newProduct.Price <= 0)
+        {
+            msg = "Error: Price must be greater than 0!";
+            return;
+        }
+
         try
         {
-            message = "";
-
-            if (string.IsNullOrWhiteSpace(product.Name))
-            {
-                message = "Error: Product name is required!";
-                return;
-            }
-
-            if (product.Price <= 0)
-            {
-                message = "Error: Price must be greater than 0!";
-                return;
-            }
-
-            message = "Saving product...";
-            StateHasChanged();
-
-            await productService.AddProductAsync(product);
-
-            message = $"Success! Product '{product.Name}' saved.";
-
-            product = new SmartShop.Models.Product();
-
-            products = await productService.GetProductsAsync();
+            await productService.AddProductAsync(newProduct);
+            newProduct = new SmartShop.Models.Product();
+            await Load();
+            msg = "Product added successfully!";
         }
         catch (Exception ex)
         {
-            message = $"Error: {ex.Message}";
-            if (ex.InnerException != null)
-            {
-                message += $" Inner: {ex.InnerException.Message}";
-            }
+            msg = $"Error: {ex.Message}";
+        }
+    }
+
+    void Edit(SmartShop.Models.Product p)
+    {
+        editProduct = new SmartShop.Models.Product
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Description = p.Description,
+            Price = p.Price,
+            Stock = p.Stock,
+            CategoryId = p.CategoryId
+        };
+        msg = "";
+    }
+
+    void CancelEdit()
+    {
+        editProduct = null;
+        msg = "";
+    }
+
+    async Task UpdateProduct()
+    {
+        if (string.IsNullOrWhiteSpace(editProduct.Name))
+        {
+            msg = "Error: Name is required!";
+            return;
+        }
+        if (editProduct.Price <= 0)
+        {
+            msg = "Error: Price must be greater than 0!";
+            return;
+        }
+
+        try
+        {
+            await productService.UpdateProductAsync(editProduct);
+            editProduct = null;
+            await Load();
+            msg = "Product updated successfully!";
+        }
+        catch (Exception ex)
+        {
+            msg = $"Error: {ex.Message}";
+        }
+    }
+
+    async Task Delete(int id)
+    {
+        try
+        {
+            await productService.DeleteProductAsync(id);
+            await Load();
+            msg = "Product deleted successfully!";
+        }
+        catch (Exception ex)
+        {
+            msg = $"Error: {ex.Message}";
         }
     }
 }

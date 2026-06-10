@@ -9,14 +9,16 @@ namespace SmartShop.Models
         [Required(ErrorMessage = "Name is required")]
         public string Name { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Description is required")]
         public string Description { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Price is required")]
-        [Range(0.01, 1000000, ErrorMessage = "Price must be between 0.01 and 1,000,000")]
         public decimal Price { get; set; }
 
+        [Required(ErrorMessage = "Stock is required")]
         public int Stock { get; set; }
 
+        [Required(ErrorMessage = "Category is required")]
         public int CategoryId { get; set; }
     }
 }

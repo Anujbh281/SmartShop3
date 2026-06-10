@@ -6,7 +6,7 @@ namespace SmartShop.Services
 {
     public class ProductService
     {
-        public readonly AppDbContext _db;
+        private readonly AppDbContext _db;
 
         public ProductService(AppDbContext db)
         {
@@ -22,6 +22,30 @@ namespace SmartShop.Services
         {
             _db.Products.Add(product);
             await _db.SaveChangesAsync();
+        }
+
+        public async Task UpdateProductAsync(Product product)
+        {
+            var existing = await _db.Products.FindAsync(product.Id);
+            if (existing != null)
+            {
+                existing.Name = product.Name;
+                existing.Description = product.Description;
+                existing.Price = product.Price;
+                existing.Stock = product.Stock;
+                existing.CategoryId = product.CategoryId;
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        public async Task DeleteProductAsync(int id)
+        {
+            var product = await _db.Products.FindAsync(id);
+            if (product != null)
+            {
+                _db.Products.Remove(product);
+                await _db.SaveChangesAsync();
+            }
         }
     }
 }
